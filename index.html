@@ -1464,7 +1464,6 @@ body::before {
       <h2 class="thanks-title" id="thanks-title"><span>Thank you!</span></h2>
       <p class="thanks-msg" id="thanks-msg"></p>
       <p class="thanks-note" id="thanks-note" hidden></p>
-      <button class="copy-btn" type="button" id="pic-save" hidden>Save the plan as a picture</button>
     </div>
     <div class="screen-foot">
       <button class="cta" type="button" data-go="pick">Pick another sport</button>
@@ -2537,8 +2536,6 @@ function renderThanks() {
   } else {
     note.hidden = true;
   }
-  picSave.textContent = "Save the plan as a picture";
-  picSave.hidden = sharedPicture;
 }
 
 /* ---------- Plan picture: Step 3 drawn as a PNG to share or attach to an email ----------
@@ -2549,7 +2546,6 @@ function renderThanks() {
    back to the phone's share menu or the email app. */
 const SEND_URL = "https://script.google.com/macros/s/AKfycbz4yeYwMMUZBkMRF6J3bw3K1MpB7YtVGsnzyalW2TWDeP0TxEMmRbGc4K4Kq0JLt6Qu/exec";
 let picture = null, pictureFor = null, picturePromise = null, sharedPicture = false, sentByApp = false;
-const picSave = document.getElementById("pic-save");
 const canShareFile = f => !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] }));
 const PIC_INK = { football: "#22773a", boxing: "#b3261e", baseball: "#6b4423", wrestling: "#0f1211", volleyball: "#c45f0a", basketball: "#1d56ad" };
 const PIC_PLATE = { football: "#2e8b47", boxing: "#d0312d", baseball: "#8a5a2b", wrestling: "#0f1211", volleyball: "#ec7a1c", basketball: "#1f5fbf" };
@@ -2864,22 +2860,6 @@ function paintPlan(ctx, H, key, s, p, plan, arts, F, fist) {
   y = text("TRAIN REAL · LIFTS THAT TRANSITIONS INTO YOUR SPORT", P, y, CW, M(20), PIC.muted, 28);
   return y + P;
 }
-
-picSave.addEventListener("click", () => {
-  if (!picture) { picSave.textContent = "Still making the picture, try again"; preparePicture(); return; }
-  if (canShareFile(picture)) {
-    navigator.share({ files: [picture], title: "TRAIN REAL: " + planTitle(current) }).catch(() => {});
-    return;
-  }
-  const url = URL.createObjectURL(picture);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = picture.name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-});
 
 /* ---------- App install: Chrome/Android offer a prompt; iPhone needs Share → Add to Home Screen ---------- */
 const installBox = document.getElementById("install");
