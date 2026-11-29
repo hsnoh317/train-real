@@ -2570,7 +2570,7 @@ function renderThanks() {
 /* SEND_URL: the TRAIN REAL email sender (email-sender.gs deployed as a Google Apps Script web app).
    When it's set, "Email me this workout" sends the email by itself. When it's empty, the app falls
    back to the phone's share menu or the email app. */
-const SEND_URL = "";
+const SEND_URL = "https://script.google.com/macros/s/AKfycbz4yeYwMMUZBkMRF6J3bw3K1MpB7YtVGsnzyalW2TWDeP0TxEMmRbGc4K4Kq0JLt6Qu/exec";
 let picture = null, pictureFor = null, picturePromise = null, sharedPicture = false, sentByApp = false;
 const picSave = document.getElementById("pic-save");
 const canShareFile = f => !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] }));
