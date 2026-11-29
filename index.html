@@ -1100,6 +1100,7 @@ body::before {
 #s-thanks.enter .thanks-title span { animation: badge-in .5s cubic-bezier(.2, .8, .2, 1.3) both; }
 .thanks-msg { margin: 0; font-size: 1.08rem; line-height: 1.5; color: var(--ink); }
 .thanks-note { margin: 0; font-size: .92rem; color: var(--muted); }
+.send-hint { margin: 0; font-size: .85rem; line-height: 1.35; color: var(--muted); text-align: center; }
 #mail-fallback { text-align: left; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1449,6 +1450,7 @@ body::before {
     </div>
     <div class="screen-foot">
       <a class="cta" id="mail-link" href="#">Email me this workout</a>
+      <p class="send-hint" id="send-hint" hidden>Your share menu will open with a picture of your plan attached. Pick Mail and send it to your address.</p>
       <button class="link-btn" type="button" id="skip-btn">Skip for now</button>
     </div>
   </section>
@@ -1460,6 +1462,7 @@ body::before {
       <p class="thanks-msg" id="thanks-msg"></p>
       <p class="thanks-note" id="thanks-note" hidden></p>
       <button class="copy-btn" type="button" id="mail-copy">Copy the workout</button>
+      <button class="copy-btn" type="button" id="pic-save" hidden>Save the plan as a picture</button>
       <textarea id="mail-fallback" readonly hidden aria-label="Workout text to copy"></textarea>
     </div>
     <div class="screen-foot">
@@ -2377,7 +2380,12 @@ function show(state, dir) {
     if (!draft || (state.name === "info" && dir !== "back")) startDraft();
     fillInfo(state.name);
   }
-  if (state.name === "send") updateMail();
+  if (state.name === "send") {
+    updateMail();
+    preparePicture();
+    document.getElementById("send-hint").hidden = !(navigator.canShare && navigator.share &&
+      navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] }));
+  }
   if (state.name === "thanks") renderThanks();
 
   if (navigatedInApp) {
@@ -2482,12 +2490,26 @@ mailLink.addEventListener("click", e => {
     mailTo.focus();
     return;
   }
-  mailLink.href = h;
   emailedTo = mailTo.value.trim();
+  // Phones that can share files: open the share menu with the plan picture attached.
+  if (picture && canShareFile(picture)) {
+    e.preventDefault();
+    navigator.share({ files: [picture], title: "TRAIN REAL: " + planTitle(current), text: sessionText(current) })
+      .then(() => { sharedPicture = true; go("thanks"); })
+      .catch(err => {
+        if (err && err.name === "AbortError") return;      // closed the share menu: stay here
+        sharedPicture = false;
+        location.href = h;                                  // anything else: plain email instead
+        setTimeout(() => go("thanks"), 500);
+      });
+    return;
+  }
+  sharedPicture = false;
+  mailLink.href = h;
   setTimeout(() => go("thanks"), 500);   // let the email app open first
 });
 mailForm.addEventListener("submit", e => { e.preventDefault(); mailLink.click(); });
-document.getElementById("skip-btn").addEventListener("click", () => { emailedTo = null; go("thanks"); });
+document.getElementById("skip-btn").addEventListener("click", () => { emailedTo = null; sharedPicture = false; go("thanks"); });
 mailCopy.addEventListener("click", () => copyText(sessionText(current), mailCopy, mailFallback, "Copy the workout"));
 
 function renderThanks() {
@@ -2498,14 +2520,279 @@ function renderThanks() {
   document.getElementById("thanks-msg").textContent =
     (name ? name + ", your" : "Your") + " workout is ready. See you at the gym!";
   note.replaceChildren();
-  if (emailedTo) {
+  if (emailedTo && sharedPicture) {
+    note.append("If you picked Mail, the picture of your plan is attached. Put ", el("b", null, emailedTo),
+      " in the To line and press send to keep it.");
+    note.hidden = false;
+  } else if (emailedTo) {
     note.append("Your email app should now show the workout, addressed to ", el("b", null, emailedTo),
       ". Press send there to keep it. If nothing opened, copy the workout and paste it into an email to yourself.");
     note.hidden = false;
   } else {
     note.hidden = true;
   }
+  picSave.textContent = "Save the plan as a picture";
+  picSave.hidden = sharedPicture;
 }
+
+/* ---------- Plan picture: Step 3 drawn as a PNG to share or attach to an email ----------
+   Built when Step 4 opens, so the share menu can open straight from the tap. Always drawn in the
+   light theme so it reads the same in any email app. */
+let picture = null, pictureFor = null, sharedPicture = false;
+const picSave = document.getElementById("pic-save");
+const canShareFile = f => !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] }));
+const PIC_INK = { football: "#22773a", boxing: "#b3261e", baseball: "#6b4423", wrestling: "#0f1211", volleyball: "#c45f0a", basketball: "#1d56ad" };
+const PIC_PLATE = { football: "#2e8b47", boxing: "#d0312d", baseball: "#8a5a2b", wrestling: "#0f1211", volleyball: "#ec7a1c", basketball: "#1f5fbf" };
+const PIC = { W: 1080, P: 60, ink: "#161a19", muted: "#59625f", line: "#d2d7d4", bg: "#eceeec", surface: "#f9faf8" };
+const cssVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function preparePicture() {
+  if (!current) return;
+  const sig = current + "|" + profileSig(prof());
+  if (pictureFor === sig) return;
+  pictureFor = sig;
+  picture = null;
+  makePlanPicture(current).then(f => { if (pictureFor === sig) picture = f; }).catch(() => { pictureFor = null; });
+}
+
+function artImage(inner, ballColor) {
+  const css = ".ln,.far{fill:none;stroke:" + PIC.ink + ";stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.far{opacity:.38}" +
+    ".hd{fill:" + PIC.ink + "}.eq{fill:none;stroke:" + PIC.muted + ";stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}" +
+    ".eq.thick{stroke-width:4}.eq.dim{opacity:.55}.eqf{fill:" + PIC.muted + "}.ball{fill:" + ballColor + "}.gnd{stroke:" + PIC.line + ";stroke-width:2}";
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 80 76" width="480" height="456"><style>' + css +
+    '</style><path class="gnd" d="M2 69.5 H78"/>' + inner + "</svg>";
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+
+async function makePlanPicture(key) {
+  const s = SPORTS[key], p = prof();
+  const plan = s.lifts.map(l => personalize(l, p));
+  const F = { d: cssVar("--font-display"), b: cssVar("--font-body"), m: cssVar("--font-data") };
+  try {
+    await Promise.race([
+      Promise.all(['800 40px "Saira Condensed"', '900 40px "Saira Condensed"', '400 20px "Public Sans"', '600 20px "Public Sans"',
+        '700 20px "Public Sans"', '500 20px "IBM Plex Mono"'].map(f => document.fonts.load(f))),
+      new Promise(r => setTimeout(r, 2500))
+    ]);
+  } catch (e) {}
+  const arts = await Promise.all(plan.map(l => {
+    const a = ART[l.name];
+    return a ? Promise.all([artImage(a.a, PIC_INK[key]), artImage(a.b, PIC_INK[key])]).catch(() => null) : Promise.resolve(null);
+  }));
+  const paint = (ctx, H) => paintPlan(ctx, H, key, s, p, plan, arts, F);
+  const H = Math.ceil(paint(document.createElement("canvas").getContext("2d"), 0));
+  const canvas = document.createElement("canvas");
+  canvas.width = PIC.W;
+  canvas.height = H;
+  paint(canvas.getContext("2d"), H);
+  const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+  if (!blob) throw new Error("no picture");
+  return new File([blob], "TRAIN-REAL-" + s.name + "-workout.png", { type: "image/png" });
+}
+
+/* Draws the plan. With H = 0 it only measures and returns the height it needs. */
+function paintPlan(ctx, H, key, s, p, plan, arts, F) {
+  const dry = !H, W = PIC.W, P = PIC.P, CW = W - 2 * P;
+  const sp = PIC_INK[key], plate = PIC_PLATE[key];
+  ctx.textBaseline = "top";
+  const wrap = (str, maxW) => {
+    const out = [];
+    String(str).split("\n").forEach(par => {
+      let line = "";
+      par.split(" ").forEach(w => {
+        const t = line ? line + " " + w : w;
+        if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+      });
+      out.push(line);
+    });
+    return out;
+  };
+  const text = (str, x, y, maxW, font, color, lh, align) => {
+    ctx.font = font;
+    const lines = wrap(str, maxW);
+    if (!dry) {
+      ctx.fillStyle = color;
+      ctx.textAlign = align || "left";
+      lines.forEach((ln, i) => ctx.fillText(ln, align === "center" ? x + maxW / 2 : align === "right" ? x + maxW : x, y + i * lh));
+      ctx.textAlign = "left";
+    }
+    return y + lines.length * lh;
+  };
+  const rr = (x, y, w, h, r, fill, stroke) => {
+    if (dry) return;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+  };
+  // A box whose height depends on what's inside: measure first, then draw the box, then the content.
+  const box = (x, y, w, pad, fill, stroke, body) => {
+    const h = body(x + pad, y + pad, w - 2 * pad, true) - y + pad;
+    rr(x, y, w, h, 22, fill, stroke);
+    if (!dry) body(x + pad, y + pad, w - 2 * pad, false);
+    return y + h;
+  };
+  const D = (size, w) => (w || 800) + " " + size + "px " + F.d;
+  const B = (size, w) => (w || 400) + " " + size + "px " + F.b;
+  const M = size => "500 " + size + "px " + F.m;
+
+  if (!dry) { ctx.fillStyle = PIC.bg; ctx.fillRect(0, 0, W, H); }
+  let y = P;
+
+  // Logo: TRAIN [REAL]
+  ctx.font = "italic " + D(66, 900);
+  const tw = ctx.measureText("TRAIN").width, rw = ctx.measureText("REAL").width;
+  if (!dry) {
+    ctx.save();
+    ctx.translate(P, y);
+    ctx.transform(1, 0, -0.18, 1, 0, 0);
+    ctx.fillStyle = PIC.ink;
+    ctx.fillText("TRAIN", 12, 0);
+    ctx.fillStyle = "#d0312d";
+    ctx.fillRect(tw + 26, -4, rw + 28, 72);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("REAL", tw + 40, 0);
+    ctx.restore();
+  }
+  y += 66 + 40;
+  if (!dry) { ctx.fillStyle = plate; ctx.fillRect(P, y, 90, 8); }
+  y += 8 + 26;
+  y = text("YOUR PERSONALIZED PLAN", P, y, CW, M(24), sp, 32) + 10;
+  y = text(planTitle(key).toUpperCase(), P, y, CW, D(84), PIC.ink, 82) + 14;
+  y = text(s.focus, P, y, CW, B(30), PIC.muted, 42) + 28;
+
+  // Tags
+  ctx.font = B(24, 600);
+  const tags = bodyTags(p).concat([LEVELS[p.level].label], goalList(p).map(k => GOALS[k].label), [DAYS[p.days].label]);
+  let tx = P;
+  tags.forEach(t => {
+    const w = ctx.measureText(t).width + 36;
+    if (tx + w > W - P) { tx = P; y += 56; }
+    rr(tx, y, w, 46, 23, plate + "26");
+    if (!dry) { ctx.font = B(24, 600); ctx.fillStyle = PIC.ink; ctx.fillText(t, tx + 18, y + 10); }
+    tx += w + 10;
+  });
+  y += 46 + 30;
+
+  // Focus, age and week
+  y = box(P, y, CW, 32, PIC.surface, PIC.line, (x, yy, w, d) => {
+    const textD = (dd, str, xx, y0, ww, font, color, lh) => {
+      ctx.font = font; const lines = wrap(str, ww);
+      if (!dd) { ctx.fillStyle = color; lines.forEach((ln, i) => ctx.fillText(ln, xx, y0 + i * lh)); }
+      return y0 + lines.length * lh;
+    };
+    yy = textD(d, "YOUR FOCUS", x, yy, w, M(20), sp, 30) + 4;
+    goalList(p).forEach(k => {
+      if (goalList(p).length > 1) yy = textD(d, GOALS[k].label, x, yy, w, B(27, 700), PIC.ink, 36);
+      yy = textD(d, GOALS[k].tip, x, yy, w, B(27), PIC.ink, 38) + 8;
+    });
+    if (ageTip(p)) {
+      yy = textD(d, "FOR YOUR AGE", x, yy + 8, w, M(20), sp, 30) + 4;
+      yy = textD(d, ageTip(p), x, yy, w, B(27), PIC.ink, 38) + 8;
+    }
+    yy = textD(d, "YOUR WEEK", x, yy + 8, w, M(20), sp, 30) + 4;
+    return textD(d, DAYS[p.days].plan, x, yy, w, B(27), PIC.ink, 38);
+  }) + 30;
+
+  // The lifts
+  plan.forEach((l, i) => {
+    y = box(P, y, CW, 36, PIC.surface, PIC.line, (x, yy, w, d) => {
+      const T = (str, x0, y0, ww, font, color, lh, align) => {
+        ctx.font = font; const lines = wrap(str, ww);
+        if (!d) {
+          ctx.fillStyle = color; ctx.textAlign = align || "left";
+          lines.forEach((ln, j) => ctx.fillText(ln, align === "center" ? x0 + ww / 2 : align === "right" ? x0 + ww : x0, y0 + j * lh));
+          ctx.textAlign = "left";
+        }
+        return y0 + lines.length * lh;
+      };
+      const R = (x0, y0, ww, hh, r, fill) => {
+        if (d) return;
+        ctx.beginPath();
+        ctx.moveTo(x0 + r, y0); ctx.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); ctx.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r);
+        ctx.arcTo(x0, y0 + hh, x0, y0, r); ctx.arcTo(x0, y0, x0 + ww, y0, r); ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill();
+      };
+      T(ORDINALS[i].toUpperCase(), x, yy, w / 2, M(22), sp, 30);
+      yy = T(l.trains, x + w / 2, yy, w / 2, B(22), PIC.muted, 30, "right") + 10;
+      yy = T(l.name.toUpperCase(), x, yy, w, D(56), PIC.ink, 58) + 18;
+
+      // Start / finish drawings
+      const pair = arts[i], gap = 16, pw = (w - gap) / 2;
+      if (pair) {
+        const iw = Math.min(pw - 40, 300), ih = iw * 76 / 80;
+        ctx.font = B(22);
+        const capH = Math.max(...[0, 1].map(j => wrap(ART[l.name].labels[j], pw - 24).length)) * 30;
+        const ph = 20 + ih + 12 + 28 + capH + 18;
+        [0, 1].forEach(j => {
+          const px = x + j * (pw + gap);
+          R(px, yy, pw, ph, 14, PIC.bg);
+          if (!d) ctx.drawImage(pair[j], px + (pw - iw) / 2, yy + 20, iw, ih);
+          T(j ? "FINISH" : "START", px, yy + 20 + ih + 12, pw, M(18), sp, 28, "center");
+          T(ART[l.name].labels[j], px + 12, yy + 20 + ih + 40, pw - 24, B(22), PIC.muted, 30, "center");
+        });
+        yy += ph + 24;
+      }
+
+      // Sets, rest, load
+      const cw = (w - 24) / 2;
+      T("SETS × REPS", x, yy, cw, M(18), PIC.muted, 26);
+      T("REST", x + cw + 24, yy, cw, M(18), PIC.muted, 26);
+      yy += 30;
+      const a1 = T(l.sets, x, yy, cw, M(30), PIC.ink, 40);
+      const a2 = T(l.rest, x + cw + 24, yy, cw, M(30), PIC.ink, 40);
+      yy = Math.max(a1, a2) + 16;
+      yy = T("LOAD", x, yy, w, M(18), PIC.muted, 26) + 4;
+      yy = T(l.load, x, yy, w, B(26), PIC.ink, 36) + 16;
+
+      // Cues
+      l.cues.forEach(c => {
+        if (!d) { ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(x + 7, yy + 18, 5, 0, Math.PI * 2); ctx.fill(); }
+        yy = T(c, x + 28, yy, w - 28, B(26), PIC.ink, 37) + 8;
+      });
+      yy += 10;
+
+      // Why it carries over
+      const bh = (() => {
+        ctx.font = B(24);
+        return 24 + 30 + 6 + wrap(l.transfer, w - 48).length * 34 + 22;
+      })();
+      R(x, yy, w, bh, 14, plate + "1f");
+      T(s.arena.toUpperCase(), x + 24, yy + 22, w - 48, M(18), sp, 28);
+      T(l.transfer, x + 24, yy + 22 + 34, w - 48, B(24), PIC.ink, 34);
+      return yy + bh;
+    }) + 24;
+  });
+
+  // Footer
+  y += 6;
+  y = text("Order: do the lifts in the order shown. Explosive work goes first while you are fresh.", P, y, CW, B(24), PIC.muted, 34) + 6;
+  y = text("Stay safe: warm up for about 10 minutes first. Stop any movement that hurts and check with a coach or physio.", P, y, CW, B(24), PIC.muted, 34) + 24;
+  y = text("TRAIN REAL · LIFTS THAT TRANSITIONS INTO YOUR SPORT", P, y, CW, M(20), PIC.muted, 28);
+  return y + P;
+}
+
+picSave.addEventListener("click", () => {
+  if (!picture) { picSave.textContent = "Still making the picture, try again"; preparePicture(); return; }
+  if (canShareFile(picture)) {
+    navigator.share({ files: [picture], title: "TRAIN REAL: " + planTitle(current) }).catch(() => {});
+    return;
+  }
+  const url = URL.createObjectURL(picture);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = picture.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+});
 
 /* ---------- App install: Chrome/Android offer a prompt; iPhone needs Share → Add to Home Screen ---------- */
 const installBox = document.getElementById("install");
