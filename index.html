@@ -1353,7 +1353,7 @@ body::before {
       <div>
         <div class="eyebrow">Step 2 · 7 of 8</div>
         <h2 class="screen-title" id="goal-title">Main goal <span class="title-note">(What do you want to focus more on?)</span></h2>
-        <p class="screen-sub pick-hint">You can pick more than one.</p>
+        <p class="screen-sub pick-hint">Can choose up to 2 focus areas</p>
       </div>
       <form class="info-form" id="f-goal" data-field="goal" novalidate>
         <fieldset class="field" aria-labelledby="goal-title">
@@ -1926,7 +1926,8 @@ function ageTip(p) {
 }
 /* Main goal is multi-select: p.goal is a list of GOALS keys, in display order. */
 const GOAL_ORDER = ["strength", "power", "physique"];
-const validGoals = g => Array.isArray(g) && g.length > 0 && g.every(k => GOALS[k]);
+const MAX_GOALS = 2;
+const validGoals = g => Array.isArray(g) && g.length > 0 && g.length <= MAX_GOALS && g.every(k => GOALS[k]);
 const goalList = p => (Array.isArray(p.goal) ? p.goal : [p.goal]).filter(k => GOALS[k]);
 const goalLabel = p => goalList(p).map(k => GOALS[k].label).join(" + ");
 const DEFAULT_PROFILE = { name: "", gender: null, age: null, height: null, weight: null, level: "intermediate", goal: ["power"], days: "2" };
@@ -2104,6 +2105,12 @@ document.querySelectorAll("form[data-field]").forEach(form => {
   const err = byId("e-" + name);
   form.addEventListener("change", e => {
     if (!draft) return;
+    if (name === "goal" && e.target.checked && form.querySelectorAll('input[name="goal"]:checked').length > MAX_GOALS) {
+      e.target.checked = false;   // up to 2 focus areas: a third tick is undone
+      err.textContent = "You can choose up to 2. Untick one to pick another.";
+      err.hidden = false;
+      return;
+    }
     if (e.target.name === "hunit") switchHeight(form, e.target.value);
     if (e.target.name === "wunit") switchWeight(e.target.value);
     if (name === "info") return;
