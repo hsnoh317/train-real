@@ -1074,6 +1074,7 @@ body::before {
   padding: 1rem 1.1rem;
 }
 .send-summary .eyebrow { color: var(--sport); }
+.send-summary .send-note { margin: -.2rem 0 .15rem; font-size: .9rem; line-height: 1.35; color: var(--muted); }
 .send-summary ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .25rem; }
 .send-summary li { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; text-transform: uppercase; }
 
@@ -2246,7 +2247,7 @@ function render(key) {
   sum.replaceChildren();
   const ol = el("ol");
   plan.forEach(l => ol.append(el("li", null, l.name + "  ·  " + l.sets)));
-  sum.append(el("div", "eyebrow", planTitle(key)), ol);
+  sum.append(el("div", "eyebrow", planTitle(key)), el("p", "send-note", "(Add these suggested exercises to your gym workout routine)"), ol);
 }
 
 function setSport(key) {
