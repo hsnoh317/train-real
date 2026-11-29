@@ -2518,8 +2518,8 @@ document.getElementById("skip-btn").addEventListener("click", () => { emailedTo 
 function renderThanks() {
   const note = document.getElementById("thanks-note");
   const name = prof().name;
-  document.getElementById("thanks-msg").textContent =
-    (name ? name + ", your" : "Your") + " workout is ready. See you at the gym!";
+  document.getElementById("thanks-msg").replaceChildren(
+    (name ? name + ", your" : "Your") + " workout is ready.", el("br"), "See you at the gym!");
   note.replaceChildren();
   if (emailedTo && sentByApp) {
     note.append("We sent your workout and a picture of your plan to ", el("b", null, emailedTo),
