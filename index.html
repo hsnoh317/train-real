@@ -2624,6 +2624,71 @@ function artImage(inner, ballColor) {
   });
 }
 
+/* The welcome-screen logo, drawn on a canvas with the same proportions as its CSS:
+   TRAIN + red REAL block slanted 11°, then a slanted black tile with an upright fist.
+   x, y is the top-left of the lockup; F is the logo font size. Returns the lockup height. */
+function fistImage() {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><g fill="#eceeec">' +
+    '<rect x="13" y="8" width="10.5" height="22" rx="5.25"/><rect x="23.5" y="6" width="10.5" height="24" rx="5.25"/>' +
+    '<rect x="34" y="7" width="10.5" height="23" rx="5.25"/><rect x="44.5" y="10" width="10" height="20" rx="5"/>' +
+    '<rect x="13" y="18" width="41.5" height="26" rx="7"/><rect x="21" y="40" width="26" height="20" rx="2"/></g>' +
+    '<g fill="none" stroke="#161a19" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M23.5 10 V22 M34 9 V22 M44.5 12 V22"/><path d="M15 33 H33 Q38 33 38 27.5"/><path d="M23 44 H45"/></g></svg>';
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+function drawLogo(ctx, x, y, F, fist, fontFamily) {
+  const ink = "#161a19", light = "#eceeec", red = "#b3261e";
+  const slant = Math.tan(-11 * Math.PI / 180);
+  ctx.save();
+  ctx.font = "900 " + F + "px " + fontFamily;
+  ctx.textBaseline = "alphabetic";
+  const ls = -.005 * F;                                         // the wordmark's letter-spacing
+  const hasLS = "letterSpacing" in ctx;
+  if (hasLS) ctx.letterSpacing = ls + "px";
+  const mA0 = ctx.measureText("TRAIN"), mB0 = ctx.measureText("REAL");
+  const mA = { width: mA0.width + (hasLS ? 0 : ls * 5) }, mB = { width: mB0.width + (hasLS ? 0 : ls * 4) };
+  const asc = mA0.fontBoundingBoxAscent || F * .9, desc = mA0.fontBoundingBoxDescent || F * .25;
+  const lineH = .82 * F;
+  const baseIn = (lineH - (asc + desc)) / 2 + asc;            // baseline inside a .82em line box
+  const realW = mB.width + .32 * F, wordH = .92 * F;
+  const wordW = mA.width + .1 * F + realW;
+  const tileW = .98 * F, tileH = .94 * F;
+  const H = Math.max(wordH, tileH), cy = y + H / 2;
+  const skewAt = (cx, cy0, draw) => {
+    ctx.save(); ctx.translate(cx, cy0); ctx.transform(1, 0, slant, 1, 0, 0); ctx.translate(-cx, -cy0); draw(); ctx.restore();
+  };
+  const rrect = (rx, ry, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(rx + r, ry); ctx.arcTo(rx + w, ry, rx + w, ry + h, r); ctx.arcTo(rx + w, ry + h, rx, ry + h, r);
+    ctx.arcTo(rx, ry + h, rx, ry, r); ctx.arcTo(rx, ry, rx + w, ry, r); ctx.closePath();
+  };
+  // Word: TRAIN, then the REAL block, slanted together around the word's centre
+  const wordTop = cy - wordH / 2;
+  skewAt(x + wordW / 2, cy, () => {
+    ctx.fillStyle = ink;
+    ctx.fillText("TRAIN", x, wordTop + .05 * F + baseIn);
+    const bx = x + mA.width + .1 * F;
+    rrect(bx, wordTop, realW, wordH, .05 * F);
+    ctx.fillStyle = red; ctx.fill();
+    ctx.fillStyle = light;
+    ctx.fillText("REAL", bx + .16 * F, wordTop + .07 * F + baseIn);
+  });
+  // Badge: slanted black tile, fist kept upright inside it
+  const tx = x + wordW + .24 * F, ty = cy - tileH / 2;
+  skewAt(tx + tileW / 2, cy, () => { rrect(tx, ty, tileW, tileH, .05 * F); ctx.fillStyle = ink; ctx.fill(); });
+  if (fist) {
+    const fs = Math.min(tileW, tileH) * .84;
+    ctx.drawImage(fist, tx + (tileW - fs) / 2, cy - fs / 2, fs, fs);
+  }
+  ctx.restore();
+  return H;
+}
+
 async function makePlanPicture(key) {
   const s = SPORTS[key], p = prof();
   const plan = s.lifts.map(l => personalize(l, p));
@@ -2639,7 +2704,8 @@ async function makePlanPicture(key) {
     const a = ART[l.name];
     return a ? Promise.all([artImage(a.a, PIC_INK[key]), artImage(a.b, PIC_INK[key])]).catch(() => null) : Promise.resolve(null);
   }));
-  const paint = (ctx, H) => paintPlan(ctx, H, key, s, p, plan, arts, F);
+  const fist = await fistImage().catch(() => null);
+  const paint = (ctx, H) => paintPlan(ctx, H, key, s, p, plan, arts, F, fist);
   const H = Math.ceil(paint(document.createElement("canvas").getContext("2d"), 0));
   const canvas = document.createElement("canvas");
   canvas.width = PIC.W;
@@ -2651,7 +2717,7 @@ async function makePlanPicture(key) {
 }
 
 /* Draws the plan. With H = 0 it only measures and returns the height it needs. */
-function paintPlan(ctx, H, key, s, p, plan, arts, F) {
+function paintPlan(ctx, H, key, s, p, plan, arts, F, fist) {
   const dry = !H, W = PIC.W, P = PIC.P, CW = W - 2 * P;
   const sp = PIC_INK[key], plate = PIC_PLATE[key];
   ctx.textBaseline = "top";
@@ -2700,22 +2766,11 @@ function paintPlan(ctx, H, key, s, p, plan, arts, F) {
   if (!dry) { ctx.fillStyle = PIC.bg; ctx.fillRect(0, 0, W, H); }
   let y = P;
 
-  // Logo: TRAIN [REAL]
-  ctx.font = "italic " + D(66, 900);
-  const tw = ctx.measureText("TRAIN").width, rw = ctx.measureText("REAL").width;
-  if (!dry) {
-    ctx.save();
-    ctx.translate(P, y);
-    ctx.transform(1, 0, -0.18, 1, 0, 0);
-    ctx.fillStyle = PIC.ink;
-    ctx.fillText("TRAIN", 12, 0);
-    ctx.fillStyle = "#d0312d";
-    ctx.fillRect(tw + 26, -4, rw + 28, 72);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText("REAL", tw + 40, 0);
-    ctx.restore();
-  }
-  y += 66 + 40;
+  // Logo: the same lockup as the welcome screen
+  const LOGO = 80;
+  if (!dry) drawLogo(ctx, P + 6, y, LOGO, fist, F.d);
+  ctx.textBaseline = "top";
+  y += .94 * LOGO + 40;
   if (!dry) { ctx.fillStyle = plate; ctx.fillRect(P, y, 90, 8); }
   y += 8 + 26;
   y = text("YOUR PERSONALIZED PLAN", P, y, CW, M(24), sp, 32) + 10;
