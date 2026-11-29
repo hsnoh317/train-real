@@ -1083,6 +1083,7 @@ body::before {
 .thanks { display: grid; justify-items: center; gap: 1rem; max-width: 30rem; }
 .thanks-title {
   margin: 0;
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: clamp(3.4rem, 17vw, 6.5rem);
@@ -1108,6 +1109,17 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .screen.enter, .screen.enter-back, #s-welcome .logo-word, #s-welcome .logo-icon, #s-welcome .lede,
   #s-thanks.enter .thanks-title span, .tap-hint { animation: none !important; }
+}
+
+/* Tablets (iPad, iPad Pro 12.9"): scale the whole interface up and use a wider column,
+   in portrait and landscape. Phones (even in landscape) keep the phone layout. */
+@media (min-width: 768px) and (min-height: 600px) {
+  html { font-size: 131.25%; }
+  .screen { max-width: 880px; }
+  .sport-row .pict { width: 76px; height: 76px; border-radius: 18px; }
+  .sport-row .pict svg { width: 56px; height: 56px; }
+  .thanks { max-width: 40rem; }
+  .thanks-title { font-size: 5.6rem; }
 }
 </style>
 
