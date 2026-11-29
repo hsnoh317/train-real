@@ -1703,17 +1703,17 @@ const SPORTS = {
         transfer: "Powerful hip extension drives your bridge off your back, the hip heist on escapes, and the push through a shot."
       },
       {
-        name: "Rope Pull",
-        trains: "Grip · upper back · biceps",
-        sets: "4 × 15 m", rest: "90 s",
-        load: "Heavy sled: hard enough that each grab is a fight, but you never stop",
-        gear: ["Sled", "Pull rope or battle rope"],
+        name: "Vertical Rope Pull",
+        trains: "Grip · lats · biceps",
+        sets: "4 × 2 climbs", rest: "2 min",
+        load: "Bodyweight, arms only. Use your feet on the rope until you can make it with your arms",
+        gear: ["Pull-up bar", "Climbing rope, or a battle rope over the bar"],
         cues: [
-          "Face the sled in a low half squat with the rope stretched out in front of you.",
-          "Pull hand over hand, squeezing the rope hard on every grab.",
-          "Keep your chest up and drive each pull back to your hip until the sled reaches you."
+          "Hang a rope from the pull-up bar and grab it high with straight arms.",
+          "Pull yourself up hand over hand, squeezing hard on every grab, until you touch the bar.",
+          "Come back down hand over hand with control. Don't slide."
         ],
-        transfer: "Wrestling is won by gripping and pulling: wrist control, collar ties and dragging an opponent in. Heavy hand-over-hand pulls build the crushing grip and upper back that keep hold."
+        transfer: "Wrestling is won by gripping and pulling: wrist control, collar ties and dragging an opponent in. Climbing a rope with your arms builds the crushing grip and pulling strength that keep hold."
       }
     ]
   },
@@ -1921,13 +1921,14 @@ const ART = {
     a: EQ("M2 52 H20 V56 H2 Z M6 56 V69 M16 56 V69") + fig([11, 48], [18, 52], [30, 64], [[[24, 58], [29, 58]]], [[[42, 54], [46, 68]], [[40, 55], [44, 68]]]) + PLATE(30, 58, 7),
     b: EQ("M2 52 H20 V56 H2 Z M6 56 V69 M16 56 V69") + fig([11, 49], [18, 52], [34, 50], [[[24, 46], [33, 43]]], [[[48, 52], [49, 68]], [[46, 53], [47, 68]]]) + PLATE(34, 43, 7)
   },
-  "Rope Pull": {
-    labels: ["Reach out and grab", "Pull it to the hip"],
-    a: EQ("M2 56 H20 V68 H2 Z") + EQ("M20 60 Q25 48 29 37") + EQ2("M47 45 Q58 64 74 67") +
-       fig([43, 20], [46, 28], [51, 44], [[[38, 32], [30, 36]], [[39, 34], [31, 38]]], [[[42, 55], [45, 68]], [[57, 56], [61, 68]]]),
-    b: EQ("M2 56 H20 V68 H2 Z") + EQ("M20 60 Q25 48 29 37 L50 43") + EQ2("M50 45 Q61 64 76 67") +
-       fig([43, 20], [46, 28], [51, 44], [[[38, 32], [30, 36]], [[53, 35], [50, 43]]], [[[42, 55], [45, 68]], [[57, 56], [61, 68]]])
+  "Vertical Rope Pull": {
+    labels: ["Hang with long arms", "Climb up to the bar"],
+    a: EQ("M14 -1 H66") + EQ("M14 -3 V1 M66 -3 V1") + EQ("M42 -1 V64 Q42 68 47 68 H54") +
+       fig([29, 26], [31, 33], [30, 50], [[[36, 23], [42, 13]], [[37, 28], [42, 21]]], [[[38, 57], [33, 64]], [[35, 59], [29, 64]]]),
+    b: EQ("M14 -1 H66") + EQ("M14 -3 V1 M66 -3 V1") + EQ("M42 -1 V64 Q42 68 47 68 H54") +
+       fig([29, 9], [31, 16], [30, 33], [[[34, 6], [42, 2]], [[24, 21], [42, 17]]], [[[38, 40], [33, 47]], [[35, 42], [29, 47]]])
   },
+
   "Lateral Bound": {
     labels: ["Sink on one leg", "Land and stick it"],
     a: EQ2("M10 69 H26 M54 69 H70") + fig([30, 26], [27, 33], [20, 47], [[[21, 41], [15, 47]], [[23, 42], [17, 49]]], [[[29, 57], [24, 68]], [[16, 58], [9, 55]]]),
