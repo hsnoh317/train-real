@@ -1100,6 +1100,8 @@ body::before {
 #s-thanks.enter .thanks-title span { animation: badge-in .5s cubic-bezier(.2, .8, .2, 1.3) both; }
 .thanks-msg { margin: 0; font-size: 1.08rem; line-height: 1.5; color: var(--ink); }
 .thanks-note { margin: 0; font-size: .92rem; color: var(--muted); }
+.send-error { text-align: center; }
+.cta[aria-disabled="true"] { opacity: .6; pointer-events: none; }
 .send-hint { margin: 0; font-size: .85rem; line-height: 1.35; color: var(--muted); text-align: center; }
 #mail-fallback { text-align: left; }
 
@@ -1450,6 +1452,7 @@ body::before {
     </div>
     <div class="screen-foot">
       <a class="cta" id="mail-link" href="#">Email me this workout</a>
+      <p class="mail-error send-error" id="send-error" hidden></p>
       <p class="send-hint" id="send-hint" hidden>Your share menu will open with a picture of your plan attached. Pick Mail and send it to your address.</p>
       <button class="link-btn" type="button" id="skip-btn">Skip for now</button>
     </div>
@@ -2383,7 +2386,8 @@ function show(state, dir) {
   if (state.name === "send") {
     updateMail();
     preparePicture();
-    document.getElementById("send-hint").hidden = !(navigator.canShare && navigator.share &&
+    document.getElementById("send-error").hidden = true;
+    document.getElementById("send-hint").hidden = !!SEND_URL || !(navigator.canShare && navigator.share &&
       navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] }));
   }
   if (state.name === "thanks") renderThanks();
@@ -2491,6 +2495,27 @@ mailLink.addEventListener("click", e => {
     return;
   }
   emailedTo = mailTo.value.trim();
+  sentByApp = false;
+  // With the email sender set up, the app sends the email itself.
+  if (SEND_URL) {
+    e.preventDefault();
+    const sendErr = document.getElementById("send-error");
+    sendErr.hidden = true;
+    mailLink.setAttribute("aria-disabled", "true");
+    mailLink.textContent = "Sending…";
+    sendByApp(emailedTo)
+      .then(() => { sentByApp = true; sharedPicture = true; go("thanks"); })
+      .catch(err => {
+        const msg = String(err && err.message);
+        sendErr.textContent = msg === "too-many" ? "That address has had a lot of emails this hour. Try again later."
+          : msg === "bad-address" ? "That email address doesn't look right. Check it and try again."
+          : !navigator.onLine ? "You're offline. Connect to the internet and try again."
+          : "Couldn't send right now. Try again in a moment.";
+        sendErr.hidden = false;
+      })
+      .finally(() => { mailLink.removeAttribute("aria-disabled"); mailLink.textContent = "Email me this workout"; });
+    return;
+  }
   // Phones that can share files: open the share menu with the plan picture attached.
   if (picture && canShareFile(picture)) {
     e.preventDefault();
@@ -2509,7 +2534,7 @@ mailLink.addEventListener("click", e => {
   setTimeout(() => go("thanks"), 500);   // let the email app open first
 });
 mailForm.addEventListener("submit", e => { e.preventDefault(); mailLink.click(); });
-document.getElementById("skip-btn").addEventListener("click", () => { emailedTo = null; sharedPicture = false; go("thanks"); });
+document.getElementById("skip-btn").addEventListener("click", () => { emailedTo = null; sharedPicture = false; sentByApp = false; go("thanks"); });
 mailCopy.addEventListener("click", () => copyText(sessionText(current), mailCopy, mailFallback, "Copy the workout"));
 
 function renderThanks() {
@@ -2520,7 +2545,11 @@ function renderThanks() {
   document.getElementById("thanks-msg").textContent =
     (name ? name + ", your" : "Your") + " workout is ready. See you at the gym!";
   note.replaceChildren();
-  if (emailedTo && sharedPicture) {
+  if (emailedTo && sentByApp) {
+    note.append("We sent your workout and a picture of your plan to ", el("b", null, emailedTo),
+      ". It can take a minute to arrive. If you can't find it, check your spam folder.");
+    note.hidden = false;
+  } else if (emailedTo && sharedPicture) {
     note.append("If you picked Mail, the picture of your plan is attached. Put ", el("b", null, emailedTo),
       " in the To line and press send to keep it.");
     note.hidden = false;
@@ -2538,7 +2567,11 @@ function renderThanks() {
 /* ---------- Plan picture: Step 3 drawn as a PNG to share or attach to an email ----------
    Built when Step 4 opens, so the share menu can open straight from the tap. Always drawn in the
    light theme so it reads the same in any email app. */
-let picture = null, pictureFor = null, sharedPicture = false;
+/* SEND_URL: the TRAIN REAL email sender (email-sender.gs deployed as a Google Apps Script web app).
+   When it's set, "Email me this workout" sends the email by itself. When it's empty, the app falls
+   back to the phone's share menu or the email app. */
+const SEND_URL = "";
+let picture = null, pictureFor = null, picturePromise = null, sharedPicture = false, sentByApp = false;
 const picSave = document.getElementById("pic-save");
 const canShareFile = f => !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] }));
 const PIC_INK = { football: "#22773a", boxing: "#b3261e", baseball: "#6b4423", wrestling: "#0f1211", volleyball: "#c45f0a", basketball: "#1d56ad" };
@@ -2552,7 +2585,29 @@ function preparePicture() {
   if (pictureFor === sig) return;
   pictureFor = sig;
   picture = null;
-  makePlanPicture(current).then(f => { if (pictureFor === sig) picture = f; }).catch(() => { pictureFor = null; });
+  picturePromise = makePlanPicture(current)
+    .then(f => { if (pictureFor === sig) picture = f; return f; })
+    .catch(() => { pictureFor = null; return null; });
+}
+
+/* Sends the workout and the plan picture through the email sender. */
+async function sendByApp(to) {
+  let file = picture;
+  if (!file && picturePromise) file = await Promise.race([picturePromise, new Promise(r => setTimeout(() => r(null), 4000))]);
+  let image = "";
+  if (file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    image = btoa(bin);
+  }
+  const res = await fetch(SEND_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },   // a "simple" request, so no CORS preflight
+    body: JSON.stringify({ to, title: planTitle(current), text: sessionText(current), image, fileName: file ? file.name : "" })
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "failed");
 }
 
 function artImage(inner, ballColor) {
