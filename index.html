@@ -998,6 +998,27 @@ body::before {
   box-shadow: inset 0 0 0 1px var(--sport);
 }
 .opt input:checked + span b { color: var(--sport); }
+/* Multi-select options (Main goal) get a tick box on the right. */
+.opt input[type="checkbox"] + span { position: relative; padding-right: 3.2rem; }
+.opt input[type="checkbox"] + span::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: -.675rem;
+  box-sizing: border-box;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font: 800 .9rem/1 var(--font-body);
+  color: #fff;
+}
+.opt input[type="checkbox"]:checked + span::after { content: "✓"; background: var(--sport-plate); border-color: var(--sport-plate); }
+.pick-hint { margin-top: .35rem; font-size: .92rem; }
 .opt input:focus-visible + span { outline: 3px solid var(--sport); outline-offset: 2px; }
 
 /* Step 3: what the plan was built for */
@@ -1019,6 +1040,9 @@ body::before {
   padding: .25rem .7rem;
 }
 .profile-tip { margin: 0; font-size: .93rem; line-height: 1.45; }
+.focus-line { margin: 0 0 .3rem; }
+.focus-line:last-child { margin-bottom: 0; }
+.focus-line strong { font-weight: 700; }
 .profile-tip b {
   display: block;
   font-family: var(--font-data);
@@ -1322,16 +1346,17 @@ body::before {
       <div>
         <div class="eyebrow">Step 2 · 7 of 8</div>
         <h2 class="screen-title" id="goal-title">Main goal <span class="title-note">(What do you want to focus more on?)</span></h2>
+        <p class="screen-sub pick-hint">You can pick more than one.</p>
       </div>
       <form class="info-form" id="f-goal" data-field="goal" novalidate>
         <fieldset class="field" aria-labelledby="goal-title">
           <div class="options">
-            <label class="opt"><input type="radio" name="goal" value="strength"><span><b>Strength <span class="opt-def">(Strength = Ability to produce force)</span></b><small>Stronger in contact, holds and lifts</small></span></label>
-            <label class="opt"><input type="radio" name="goal" value="power"><span><b>Power <span class="opt-def">(Power = Force × Velocity)</span></b><small>Faster and more explosive</small></span></label>
-            <label class="opt"><input type="radio" name="goal" value="physique"><span><b>Build physique <span class="opt-def">(Hypertrophy)</span></b><small id="physique-sub">Build a sport-specific physique</small></span></label>
+            <label class="opt"><input type="checkbox" name="goal" value="strength"><span><b>Strength <span class="opt-def">(Strength = Ability to produce force)</span></b><small>Stronger in contact, holds and lifts</small></span></label>
+            <label class="opt"><input type="checkbox" name="goal" value="power"><span><b>Power <span class="opt-def">(Power = Force × Velocity)</span></b><small>Faster and more explosive</small></span></label>
+            <label class="opt"><input type="checkbox" name="goal" value="physique"><span><b>Build physique <span class="opt-def">(Hypertrophy)</span></b><small id="physique-sub">Build a sport-specific physique</small></span></label>
           </div>
         </fieldset>
-        <p class="mail-error" id="e-goal" hidden>Pick one to continue.</p>
+        <p class="mail-error" id="e-goal" hidden>Pick at least one to continue.</p>
       </form>
     </div>
     <div class="screen-foot">
@@ -1892,9 +1917,14 @@ function ageTip(p) {
   if (p.age >= 40) return "Warm up for an extra 5 minutes and add weight in small steps from week to week.";
   return "";
 }
-const DEFAULT_PROFILE = { name: "", gender: null, age: null, height: null, weight: null, level: "intermediate", goal: "power", days: "2" };
+/* Main goal is multi-select: p.goal is a list of GOALS keys, in display order. */
+const GOAL_ORDER = ["strength", "power", "physique"];
+const validGoals = g => Array.isArray(g) && g.length > 0 && g.every(k => GOALS[k]);
+const goalList = p => (Array.isArray(p.goal) ? p.goal : [p.goal]).filter(k => GOALS[k]);
+const goalLabel = p => goalList(p).map(k => GOALS[k].label).join(" + ");
+const DEFAULT_PROFILE = { name: "", gender: null, age: null, height: null, weight: null, level: "intermediate", goal: ["power"], days: "2" };
 const PROFILE_KEY = "trainreal-profile";
-const validProfile = p => p && LEVELS[p.level] && GOALS[p.goal] && DAYS[p.days];
+const validProfile = p => p && LEVELS[p.level] && validGoals(typeof p.goal === "string" ? [p.goal] : p.goal) && DAYS[p.days];
 let profile = null;
 try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
@@ -1904,11 +1934,11 @@ try {
     age: validAge(saved.age) ? saved.age : null,
     height: validHeight(saved.height) ? saved.height : null,
     weight: validWeight(saved.weight) ? saved.weight : null,
-    level: saved.level, goal: saved.goal, days: saved.days
+    level: saved.level, goal: typeof saved.goal === "string" ? [saved.goal] : saved.goal, days: saved.days
   };
 } catch (e) {}
 const prof = () => profile || DEFAULT_PROFILE;
-const profileSig = p => [p.name, p.gender, p.age, JSON.stringify(p.height), JSON.stringify(p.weight), p.level, p.goal, p.days].join("|");
+const profileSig = p => [p.name, p.gender, p.age, JSON.stringify(p.height), JSON.stringify(p.weight), p.level, goalList(p).join("+"), p.days].join("|");
 
 function adjustSets(str, delta) {
   if (!delta) return str;
@@ -1926,9 +1956,10 @@ function addRest(rest, extra) {
   return t % 60 === 0 ? (t / 60) + " min" : Math.floor(t / 60) + " min " + (t % 60) + " s";
 }
 function personalize(l, p) {
-  const L = LEVELS[p.level], G = GOALS[p.goal];
+  const L = LEVELS[p.level];
+  const extraRest = Math.max(0, ...goalList(p).map(k => GOALS[k].rest));
   const load = L.load ? l.load.replace(/\.?$/, ".") + L.load : l.load;
-  return Object.assign({}, l, { sets: adjustSets(l.sets, L.sets), rest: addRest(l.rest, G.rest), load });
+  return Object.assign({}, l, { sets: adjustSets(l.sets, L.sets), rest: addRest(l.rest, extraRest), load });
 }
 function planTitle(key) {
   const p = prof();
@@ -1947,12 +1978,16 @@ function startDraft() {
 }
 const num = str => { const t = String(str).trim().replace(",", "."); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
 const checked = (form, name) => { const r = form.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : null; };
-const setChecked = (form, name, v) => form.querySelectorAll('input[name="' + name + '"]').forEach(r => { r.checked = r.value === v; });
+const setChecked = (form, name, v) => form.querySelectorAll('input[name="' + name + '"]').forEach(r => { r.checked = Array.isArray(v) ? v.includes(r.value) : r.value === v; });
 const showUnit = (form, unit) => form.querySelectorAll(".num-row[data-unit]").forEach(r => { r.hidden = r.dataset.unit !== unit; });
 
 /* Reads one page. Returns { ok, value } or { ok: false, msg }. */
 function readPage(name) {
   const form = byId("f-" + name);
+  if (name === "goal") {
+    const v = GOAL_ORDER.filter(k => form.querySelector('input[name="goal"][value="' + k + '"]').checked);
+    return v.length ? { ok: true, value: v } : { ok: false, msg: "Pick at least one to continue." };
+  }
   if (RADIO_PAGES.includes(name)) {
     const v = checked(form, name);
     return v ? { ok: true, value: v } : { ok: false, msg: "Pick one to continue." };
@@ -2041,7 +2076,7 @@ function switchWeight(unit) {
 
 function fieldOk(k, v) {
   return k === "gender" ? !!GENDERS[v] : k === "age" ? validAge(v) : k === "height" ? validHeight(v)
-    : k === "weight" ? validWeight(v) : k === "level" ? !!LEVELS[v] : k === "goal" ? !!GOALS[v] : k === "days" ? !!DAYS[v] : true;
+    : k === "weight" ? validWeight(v) : k === "level" ? !!LEVELS[v] : k === "goal" ? validGoals(v) : k === "days" ? !!DAYS[v] : true;
 }
 function finishInfo() {
   const p = {
@@ -2092,9 +2127,18 @@ function renderProfile(key, p) {
   const tags = el("div", "profile-tags");
   if (p.name) tags.append(el("span", null, "For " + p.name));
   bodyTags(p).forEach(t => tags.append(el("span", null, t)));
-  tags.append(el("span", null, LEVELS[p.level].label), el("span", null, GOALS[p.goal].label), el("span", null, DAYS[p.days].label));
-  const tip = el("p", "profile-tip");
-  tip.append(el("b", null, "Your focus"), document.createTextNode(GOALS[p.goal].tip));
+  tags.append(el("span", null, LEVELS[p.level].label));
+  goalList(p).forEach(k => tags.append(el("span", null, GOALS[k].label)));
+  tags.append(el("span", null, DAYS[p.days].label));
+  const goals = goalList(p);
+  const tip = el("div", "profile-tip");
+  tip.append(el("b", null, "Your focus"));
+  goals.forEach(k => {
+    const line = el("p", "focus-line");
+    if (goals.length > 1) line.append(el("strong", null, GOALS[k].label + ": "));
+    line.append(document.createTextNode(GOALS[k].tip));
+    tip.append(line);
+  });
   const extra = [];
   if (ageTip(p)) {
     const age = el("p", "profile-tip");
@@ -2280,7 +2324,7 @@ function sessionText(key) {
   const p = prof();
   const lines = [
     "TRAIN REAL: " + planTitle(key),
-    "Plan for: " + LEVELS[p.level].label + " · " + GOALS[p.goal].label + " · " + DAYS[p.days].label,
+    "Plan for: " + LEVELS[p.level].label + " · " + goalLabel(p) + " · " + DAYS[p.days].label,
     ...(bodyTags(p).length ? ["About you: " + bodyTags(p).join(" · ")] : []),
     s.focus,
     ""
@@ -2292,7 +2336,7 @@ function sessionText(key) {
     lines.push("   Why: " + l.transfer, "");
   });
   lines.push(
-    "Your focus: " + GOALS[p.goal].tip,
+    ...goalList(p).map(k => "Your focus" + (goalList(p).length > 1 ? " (" + GOALS[k].label + ")" : "") + ": " + GOALS[k].tip),
     ...(ageTip(p) ? ["For your age: " + ageTip(p)] : []),
     "Your week: " + DAYS[p.days].plan,
     "Order: do the lifts in the order shown. Explosive work goes first while you are fresh.",
