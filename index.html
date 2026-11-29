@@ -73,11 +73,12 @@ img { max-width: 100%; }
   color-scheme: dark;
 }
 
-/* Sport colors: pitch green, glove red, glove-and-bat brown, volleyball orange */
+/* Sport colors: pitch green, glove red, glove-and-bat brown, volleyball orange, basketball blue */
 [data-sport="football"]   { --sport: var(--ink-green);  --sport-plate: var(--plate-green); }
 [data-sport="boxing"]     { --sport: var(--ink-red);    --sport-plate: var(--plate-red); }
 [data-sport="baseball"]   { --sport: var(--ink-brown);  --sport-plate: var(--plate-brown); }
 [data-sport="volleyball"] { --sport: var(--ink-orange); --sport-plate: var(--plate-orange); }
+[data-sport="basketball"] { --sport: var(--ink-blue);   --sport-plate: var(--plate-blue); }
 [data-sport="wrestling"]  { --sport: var(--ink-white);  --sport-plate: var(--plate-white); }
 
 * { box-sizing: border-box; }
@@ -1699,6 +1700,52 @@ const SPORTS = {
         transfer: "Crushing a thick, shifting grip builds the hand strength for hand fighting, collar ties, and holding a lock."
       }
     ]
+  },
+  basketball: {
+    name: "Basketball",
+    arena: "On the court",
+    focus: "A quicker first step, a higher one-foot takeoff, and ankles that hold up to hard landings.",
+    lifts: [
+      {
+        name: "Lateral Bound",
+        trains: "Glutes · adductors · ankles",
+        sets: "4 × 4 each side", rest: "60 s",
+        load: "Bodyweight: stick each landing for a full second",
+        gear: ["Open floor space"],
+        cues: [
+          "Balance on one leg in a quarter squat, chest up.",
+          "Push hard off that leg and jump sideways as far as you can.",
+          "Land on the other leg with a soft knee over the toes and hold before the next one."
+        ],
+        transfer: "Defensive slides, closeouts and the first step past a defender are all hard sideways pushes off one leg. Sticking the landing also teaches the ankle and knee to absorb sharp cuts."
+      },
+      {
+        name: "Dumbbell Step-Up with Knee Drive",
+        trains: "Quads · glutes · hip flexors",
+        sets: "3 × 6 each leg", rest: "90 s",
+        load: "Moderate dumbbells: drive up fast, step down slow",
+        gear: ["Dumbbells", "Plyo box or bench"],
+        cues: [
+          "Put your whole foot on a knee-high box, dumbbells at your sides.",
+          "Drive through that foot to stand tall on the box.",
+          "At the top, pull the other knee up to hip height like a layup, then step down with control."
+        ],
+        transfer: "A layup or one-foot dunk is a single-leg push up plus a knee drive. This loads that exact pattern so the takeoff gets higher and steadier."
+      },
+      {
+        name: "Single-Leg Calf Raise",
+        trains: "Calves · Achilles",
+        sets: "3 × 12 each leg", rest: "60 s",
+        load: "Bodyweight first, then hold a dumbbell: 2 s up, 2 s down",
+        gear: ["Step or plate", "Dumbbell"],
+        cues: [
+          "Stand on the edge of a step on one foot, heel hanging off, holding something for balance.",
+          "Lower the heel slowly below the step.",
+          "Rise as high as you can onto the ball of the foot, pause, then lower."
+        ],
+        transfer: "Every jump, sprint and landing runs through the calf and Achilles. Stronger ankles give a quicker bounce off the floor and fewer ankle and Achilles problems."
+      }
+    ]
   }
 };
 
@@ -1740,6 +1787,15 @@ const PICTOGRAMS = {
     '<circle cx="51" cy="8" r="5.5" fill="currentColor" stroke="none"/>' +
     '<path d="M27 38 L19 45 L13 52"/>' +
     '<path d="M27 38 L35 47 L29 56"/>',
+  // Player dribbling low, ball at the hand
+  basketball:
+    HEAD(25, 12) +
+    '<path d="M27 19 L32 36"/>' +
+    '<path d="M28 22 L37 29 L43 37"/>' +
+    '<path d="M27 22 L19 29 L12 27"/>' +
+    '<circle cx="46" cy="47" r="5.5" fill="currentColor" stroke="none"/>' +
+    '<path d="M32 36 L24 46 L18 58"/>' +
+    '<path d="M32 36 L40 46 L44 58"/>',
   // Two wrestlers locked in a tie-up on the mat
   wrestling:
     HEAD(24, 13) + HEAD(40, 13) +
@@ -1853,6 +1909,21 @@ const ART = {
     labels: ["Dead hang on towels", "Chin past the hands"],
     a: EQ("M20 0 H60") + EQ2("M34 0 V14 M46 0 V14") + fig([40, 21], [40, 28], [40, 46], [[[33, 21], [34, 14]], [[47, 21], [46, 14]]], [[[38, 56], [37, 65]], [[42, 56], [43, 65]]]),
     b: EQ("M20 0 H60") + EQ2("M34 0 V14 M46 0 V14") + fig([40, 9], [40, 17], [40, 35], [[[29, 22], [34, 14]], [[51, 22], [46, 14]]], [[[39, 46], [38, 57]], [[41, 46], [42, 57]]])
+  },
+  "Lateral Bound": {
+    labels: ["Sink on one leg", "Land and stick it"],
+    a: EQ2("M10 69 H26 M54 69 H70") + fig([30, 26], [27, 33], [20, 47], [[[21, 41], [15, 47]], [[23, 42], [17, 49]]], [[[29, 57], [24, 68]], [[16, 58], [9, 55]]]),
+    b: EQ2("M10 69 H26 M54 69 H70") + EQ2("M22 64 Q40 30 60 64") + fig([62, 21], [61, 28], [60, 44], [[[66, 33], [71, 29]], [[64, 34], [69, 31]]], [[[64, 55], [62, 68]], [[54, 55], [49, 60]]])
+  },
+  "Dumbbell Step-Up with Knee Drive": {
+    labels: ["Whole foot on the box", "Stand tall, knee up"],
+    a: EQ("M44 58 H74 V69 H44 Z") + fig([34, 12], [34, 20], [34, 38], [[[33, 29], [32, 38]]], [[[33, 53], [32, 68]], [[45, 44], [49, 57]]]) + DB(32, 39),
+    b: EQ("M44 58 H74 V69 H44 Z") + fig([58, 2], [58, 10], [58, 28], [[[56, 19], [55, 28]]], [[[58, 43], [58, 57]], [[67, 28], [67, 40]]]) + DB(55, 29)
+  },
+  "Single-Leg Calf Raise": {
+    labels: ["Heel below the step", "Rise onto the toes"],
+    a: EQ("M40 60 H60 V69 H40 Z") + EQ("M68 -2 V69") + fig([41, 9], [41, 17], [40, 35], [[[52, 21], [64, 23]], [[43, 26], [45, 34]]], [[[40, 49], [38, 63]], [[46, 48], [35, 51]]]) + L([[34, 66], [45, 60]]),
+    b: EQ("M40 60 H60 V69 H40 Z") + EQ("M68 -2 V69") + fig([42, 2], [42, 10], [41, 28], [[[53, 15], [64, 17]], [[44, 19], [46, 27]]], [[[41, 42], [40, 55]], [[47, 41], [36, 44]]]) + L([[37, 53], [45, 60]])
   }
 };
 /* ART-END */
@@ -1861,7 +1932,7 @@ function demoSVG(inner, label) {
   return '<svg viewBox="0 -4 80 76" role="img" aria-label="' + label + '"><path class="gnd" d="M2 69.5 H78"/>' + inner + "</svg>";
 }
 
-const ORDER = ["football", "boxing", "baseball", "wrestling", "volleyball"];
+const ORDER = ["football", "boxing", "baseball", "wrestling", "volleyball", "basketball"];
 const ORDINALS = ["1st", "2nd", "3rd"];
 const app = document.getElementById("app");
 const liftsEl = document.getElementById("lifts");
@@ -2025,7 +2096,7 @@ function readPage(name) {
 }
 
 /* "Build physique" names the athlete for the chosen sport. */
-const ATHLETE = { football: "footballer's", boxing: "boxer's", baseball: "baseball player's", wrestling: "wrestler's", volleyball: "volleyball player's" };
+const ATHLETE = { football: "footballer's", boxing: "boxer's", baseball: "baseball player's", wrestling: "wrestler's", volleyball: "volleyball player's", basketball: "basketball player's" };
 function fillInfo(name) {
   if (name === "goal" && ATHLETE[current]) byId("physique-sub").textContent = "Build a " + ATHLETE[current] + " physique";
   const form = byId("f-" + name);
