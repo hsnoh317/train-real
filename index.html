@@ -2247,7 +2247,7 @@ function render(key) {
   sum.replaceChildren();
   const ol = el("ol");
   plan.forEach(l => ol.append(el("li", null, l.name + "  ·  " + l.sets)));
-  sum.append(el("div", "eyebrow", planTitle(key)), el("p", "send-note", "(Add these suggested exercises to your gym workout routine)"), ol);
+  sum.append(el("div", "eyebrow", planTitle(key)), el("p", "send-note", "(Incorporate the suggested plan into your existing workout routine)"), ol);
 }
 
 function setSport(key) {
