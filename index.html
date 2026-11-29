@@ -1464,9 +1464,7 @@ body::before {
       <h2 class="thanks-title" id="thanks-title"><span>Thank you!</span></h2>
       <p class="thanks-msg" id="thanks-msg"></p>
       <p class="thanks-note" id="thanks-note" hidden></p>
-      <button class="copy-btn" type="button" id="mail-copy">Copy the workout</button>
       <button class="copy-btn" type="button" id="pic-save" hidden>Save the plan as a picture</button>
-      <textarea id="mail-fallback" readonly hidden aria-label="Workout text to copy"></textarea>
     </div>
     <div class="screen-foot">
       <button class="cta" type="button" data-go="pick">Pick another sport</button>
@@ -2447,29 +2445,11 @@ function sessionText(key) {
   return lines.join("\n").trim();
 }
 
-function copyText(text, btn, box, idle) {
-  const showFallback = () => {
-    box.value = text;
-    box.hidden = false;
-    box.focus();
-    box.select();
-    btn.textContent = "Select and copy the text below";
-  };
-  try {
-    navigator.clipboard.writeText(text).then(() => {
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = idle; }, 1800);
-    }, showFallback);
-  } catch (e) { showFallback(); }
-}
-
 /* The app can't send mail itself: it opens the phone's email app with the workout ready to send. */
 const mailForm = document.getElementById("mail-form");
 const mailTo = document.getElementById("mail-to");
 const mailLink = document.getElementById("mail-link");
 const mailErr = document.getElementById("mail-error");
-const mailCopy = document.getElementById("mail-copy");
-const mailFallback = document.getElementById("mail-fallback");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function mailHref() {
@@ -2535,12 +2515,9 @@ mailLink.addEventListener("click", e => {
 });
 mailForm.addEventListener("submit", e => { e.preventDefault(); mailLink.click(); });
 document.getElementById("skip-btn").addEventListener("click", () => { emailedTo = null; sharedPicture = false; sentByApp = false; go("thanks"); });
-mailCopy.addEventListener("click", () => copyText(sessionText(current), mailCopy, mailFallback, "Copy the workout"));
 
 function renderThanks() {
   const note = document.getElementById("thanks-note");
-  mailFallback.hidden = true;
-  mailCopy.textContent = "Copy the workout";
   const name = prof().name;
   document.getElementById("thanks-msg").textContent =
     (name ? name + ", your" : "Your") + " workout is ready. See you at the gym!";
@@ -2555,7 +2532,7 @@ function renderThanks() {
     note.hidden = false;
   } else if (emailedTo) {
     note.append("Your email app should now show the workout, addressed to ", el("b", null, emailedTo),
-      ". Press send there to keep it. If nothing opened, copy the workout and paste it into an email to yourself.");
+      ". Press send there to keep it.");
     note.hidden = false;
   } else {
     note.hidden = true;
