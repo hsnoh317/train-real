@@ -1317,7 +1317,7 @@ body::before {
           <div class="options">
             <label class="opt"><input type="radio" name="goal" value="strength"><span><b>Strength <span class="opt-def">(Strength = Ability to produce force)</span></b><small>Stronger in contact, holds and lifts</small></span></label>
             <label class="opt"><input type="radio" name="goal" value="power"><span><b>Power <span class="opt-def">(Power = Force × Velocity)</span></b><small>Faster and more explosive</small></span></label>
-            <label class="opt"><input type="radio" name="goal" value="durable"><span><b>Stay injury-free</b><small>Tougher joints and fewer injuries</small></span></label>
+            <label class="opt"><input type="radio" name="goal" value="physique"><span><b>Build physique <span class="opt-def">(Hypertrophy)</span></b><small id="physique-sub">Build a sport-specific physique</small></span></label>
           </div>
         </fieldset>
         <p class="mail-error" id="e-goal" hidden>Pick one to continue.</p>
@@ -1851,7 +1851,7 @@ const LEVELS = {
 const GOALS = {
   power:    { label: "Power",            rest: 0,  tip: "Move every rep as fast as you can, and end the set when the speed drops." },
   strength: { label: "Strength",         rest: 30, tip: "Rest the full time between sets so every rep is heavy and clean." },
-  durable:  { label: "Stay injury-free", rest: 0,  tip: "Warm up well, finish with 5 minutes of stretching, and never train through joint pain." }
+  physique: { label: "Build physique",   rest: 0,  tip: "Pick a weight you can lift for 8 to 12 clean reps, stop each set 1 or 2 reps before you can't do another, and eat enough protein every day." }
 };
 const DAYS = {
   "1": { label: "1 day a week",  plan: "Once a week. Do all three lifts in one session." },
@@ -1968,7 +1968,10 @@ function readPage(name) {
   return { ok: true, value: byId("info-name").value.trim().slice(0, 30) };
 }
 
+/* "Build physique" names the athlete for the chosen sport. */
+const ATHLETE = { football: "footballer's", boxing: "boxer's", baseball: "baseball player's", wrestling: "wrestler's", volleyball: "volleyball player's" };
 function fillInfo(name) {
+  if (name === "goal" && ATHLETE[current]) byId("physique-sub").textContent = "Build a " + ATHLETE[current] + " physique";
   const form = byId("f-" + name);
   const d = draft;
   if (name === "info") byId("info-name").value = d.name || "";
