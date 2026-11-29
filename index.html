@@ -1478,7 +1478,7 @@ body::before {
       <p class="thanks-note" id="thanks-note" hidden></p>
     </div>
     <div class="screen-foot">
-      <button class="cta" type="button" data-go="welcome">Done</button>
+      <button class="cta" type="button" id="done-btn">Done</button>
     </div>
   </section>
 
@@ -2018,20 +2018,12 @@ const validGoals = g => Array.isArray(g) && g.length > 0 && g.length <= MAX_GOAL
 const goalList = p => (Array.isArray(p.goal) ? p.goal : [p.goal]).filter(k => GOALS[k]);
 const goalLabel = p => goalList(p).map(k => GOALS[k].label).join(" + ");
 const DEFAULT_PROFILE = { name: "", gender: null, age: null, height: null, weight: null, level: "intermediate", goal: ["power"], days: "2" };
+/* Answers live only in memory for one run through the app: nothing is saved on the device,
+   and anything an older version saved is wiped on launch. DONE clears it all (resetApp). */
 const PROFILE_KEY = "trainreal-profile";
 const validProfile = p => p && LEVELS[p.level] && validGoals(typeof p.goal === "string" ? [p.goal] : p.goal) && DAYS[p.days];
 let profile = null;
-try {
-  const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
-  if (validProfile(saved)) profile = {
-    name: String(saved.name || "").slice(0, 30),
-    gender: saved.gender === "na" ? "other" : GENDERS[saved.gender] ? saved.gender : null,
-    age: validAge(saved.age) ? saved.age : null,
-    height: validHeight(saved.height) ? saved.height : null,
-    weight: validWeight(saved.weight) ? saved.weight : null,
-    level: saved.level, goal: typeof saved.goal === "string" ? [saved.goal] : saved.goal, days: saved.days
-  };
-} catch (e) {}
+try { localStorage.removeItem(PROFILE_KEY); } catch (e) {}
 const prof = () => profile || DEFAULT_PROFILE;
 const profileSig = p => [p.name, p.gender, p.age, JSON.stringify(p.height), JSON.stringify(p.weight), p.level, goalList(p).join("+"), p.days].join("|");
 
@@ -2182,7 +2174,6 @@ function finishInfo() {
   const missing = INFO_ORDER.slice(1).find(k => !fieldOk(k, p[k]));
   if (missing) { go(missing); return; }
   profile = p;
-  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (err) {}
   go("lifts");
 }
 
@@ -2526,6 +2517,28 @@ mailLink.addEventListener("click", e => {
 });
 mailForm.addEventListener("submit", e => { e.preventDefault(); mailLink.click(); });
 document.getElementById("skip-btn").addEventListener("click", () => { emailedTo = null; sharedPicture = false; sentByApp = false; go("thanks"); });
+
+/* DONE: forget everything from this run and go back to the title page. */
+function resetApp() {
+  profile = null;
+  draft = null;
+  emailedTo = null;
+  sentByApp = false;
+  sharedPicture = false;
+  picture = null;
+  pictureFor = null;
+  picturePromise = null;
+  typedHeight = null;
+  typedWeight = null;
+  mailTo.value = "";
+  mailErr.hidden = true;
+  document.getElementById("send-error").hidden = true;
+  document.getElementById("info-name").value = "";
+  document.querySelectorAll("form[data-field]").forEach(f => f.reset());
+  rendered = null;
+  current = null;
+}
+document.getElementById("done-btn").addEventListener("click", () => { resetApp(); go("welcome"); });
 
 function renderThanks() {
   const note = document.getElementById("thanks-note");
@@ -2920,11 +2933,9 @@ if ("serviceWorker" in navigator) {
 
 /* ---------- Start ---------- */
 (function start() {
-  const first = parse(location.hash);
-  // Normalise old or partial addresses (e.g. #boxing → #lifts-boxing)
-  const addr = addressFor(first.name, first.sport);
-  if ((location.hash || "") !== (first.name === "welcome" ? "" : addr)) history.replaceState(null, "", addr);
-  show(first, null);
+  // Every launch starts fresh on the title page, whatever address the app was opened at.
+  if (location.hash) history.replaceState(null, "", addressFor("welcome"));
+  show({ name: "welcome" }, null);
 })();
 </script>
 
