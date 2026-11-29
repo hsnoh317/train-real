@@ -824,11 +824,18 @@ body::before {
   cursor: pointer;
   color: var(--ink);
   font: inherit;
-  transition: border-color .2s ease, transform .1s ease;
+  transition: border-color .2s ease, background-color .15s ease, box-shadow .15s ease, transform .1s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .sport-row:hover { border-color: var(--sport); }
 .sport-row:active { transform: scale(.985); }
+/* Tapping a sport lights its box up in that sport's colour before moving on. */
+.sport-row:active, .sport-row.picked {
+  border-color: var(--sport);
+  background: color-mix(in srgb, var(--sport) 16%, var(--surface));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sport) 22%, transparent);
+}
+.sport-row.picked h3, .sport-row.picked .sport-name { color: var(--sport); }
 .sport-row:focus-visible { outline: 3px solid var(--sport); outline-offset: 2px; }
 .sport-row .pict {
   width: 60px;
@@ -2167,7 +2174,11 @@ ORDER.forEach(key => {
   const txt = el("span", "sport-text");
   txt.append(el("span", "sport-name", s.name), el("span", "sport-blurb", s.focus));
   b.append(pict, txt, el("span", "chev", "›"));
-  b.addEventListener("click", () => go("info", key));
+  b.addEventListener("click", () => {
+    if (sportList.querySelector(".picked")) return;   // ignore a second tap while lighting up
+    b.classList.add("picked");
+    setTimeout(() => { go("info", key); b.classList.remove("picked"); }, 220);
+  });
   li.append(b);
   sportList.append(li);
 });
