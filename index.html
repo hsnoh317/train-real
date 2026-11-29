@@ -1704,7 +1704,7 @@ const SPORTS = {
   basketball: {
     name: "Basketball",
     arena: "On the court",
-    focus: "A quicker first step, a higher one-foot takeoff, and ankles that hold up to hard landings.",
+    focus: "A quicker first step, a higher takeoff, and legs that hold up to hard landings.",
     lifts: [
       {
         name: "Lateral Bound",
@@ -1720,6 +1720,19 @@ const SPORTS = {
         transfer: "Defensive slides, closeouts and the first step past a defender are all hard sideways pushes off one leg. Sticking the landing also teaches the ankle and knee to absorb sharp cuts."
       },
       {
+        name: "Barbell Front Squat",
+        trains: "Quads · glutes · upper back",
+        sets: "4 × 5", rest: "2 min",
+        load: "Heavy: about 2 reps left in the tank",
+        gear: ["Squat rack", "Barbell", "Plates"],
+        cues: [
+          "Rest the bar on the front of your shoulders, elbows high, fingertips under the bar.",
+          "Feet shoulder-width, then sit straight down between your heels with your chest tall.",
+          "Go to at least parallel and drive up hard, keeping the elbows up."
+        ],
+        transfer: "Rebounding, jumping off two feet and absorbing hard landings all need strong legs in an upright position. Heavy front squats build that force and the core stiffness to hold it."
+      },
+      {
         name: "Dumbbell Step-Up with Knee Drive",
         trains: "Quads · glutes · hip flexors",
         sets: "3 × 6 each leg", rest: "90 s",
@@ -1731,19 +1744,6 @@ const SPORTS = {
           "At the top, pull the other knee up to hip height like a layup, then step down with control."
         ],
         transfer: "A layup or one-foot dunk is a single-leg push up plus a knee drive. This loads that exact pattern so the takeoff gets higher and steadier."
-      },
-      {
-        name: "Single-Leg Calf Raise",
-        trains: "Calves · Achilles",
-        sets: "3 × 12 each leg", rest: "60 s",
-        load: "Bodyweight first, then hold a dumbbell: 2 s up, 2 s down",
-        gear: ["Step or plate", "Dumbbell"],
-        cues: [
-          "Stand on the edge of a step on one foot, heel hanging off, holding something for balance.",
-          "Lower the heel slowly below the step.",
-          "Rise as high as you can onto the ball of the foot, pause, then lower."
-        ],
-        transfer: "Every jump, sprint and landing runs through the calf and Achilles. Stronger ankles give a quicker bounce off the floor and fewer ankle and Achilles problems."
       }
     ]
   }
@@ -1920,10 +1920,10 @@ const ART = {
     a: EQ("M44 58 H74 V69 H44 Z") + fig([34, 12], [34, 20], [34, 38], [[[33, 29], [32, 38]]], [[[33, 53], [32, 68]], [[45, 44], [49, 57]]]) + DB(32, 39),
     b: EQ("M44 58 H74 V69 H44 Z") + fig([58, 2], [58, 10], [58, 28], [[[56, 19], [55, 28]]], [[[58, 43], [58, 57]], [[67, 28], [67, 40]]]) + DB(55, 29)
   },
-  "Single-Leg Calf Raise": {
-    labels: ["Heel below the step", "Rise onto the toes"],
-    a: EQ("M40 60 H60 V69 H40 Z") + EQ("M68 -2 V69") + fig([41, 9], [41, 17], [40, 35], [[[52, 21], [64, 23]], [[43, 26], [45, 34]]], [[[40, 49], [38, 63]], [[46, 48], [35, 51]]]) + L([[34, 66], [45, 60]]),
-    b: EQ("M40 60 H60 V69 H40 Z") + EQ("M68 -2 V69") + fig([42, 2], [42, 10], [41, 28], [[[53, 15], [64, 17]], [[44, 19], [46, 27]]], [[[41, 42], [40, 55]], [[47, 41], [36, 44]]]) + L([[37, 53], [45, 60]])
+  "Barbell Front Squat": {
+    labels: ["Bar on the shoulders", "Sit down, chest tall"],
+    a: fig([36, 11], [38, 19], [39, 37], [[[51, 23], [46, 18]], [[50, 24], [45, 19]]], STAND_LEGS) + PLATE(45, 18, 4.5),
+    b: fig([33, 26], [36, 34], [29, 51], [[[49, 38], [44, 33]], [[48, 39], [43, 34]]], [[[45, 53], [42, 68]], [[43, 54], [40, 68]]]) + PLATE(43, 33, 4.5)
   }
 };
 /* ART-END */
